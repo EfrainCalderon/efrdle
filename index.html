@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EFRDLE</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F5F2;
+    --ink: #1A1814;
+    --muted: #8C8880;
+    --border: #DDD9D3;
+    --correct: #4A7C59;
+    --present: #C47C2B;
+    --absent: #B8B2AA;
+    --tile-bg: #FFFFFF;
+    --key-bg: #E8E4DE;
+    --accent: #C47C2B;
+    --radius: 4px;
+    --tile-radius: 4px;
+    --font: 'Nunito', system-ui, sans-serif;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 8px 48px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    width: 100%;
+    max-width: 500px;
+    padding: 24px 0 16px;
+    text-align: center;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 4px;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-size: clamp(36px, 10vw, 52px);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .tagline {
+    margin-top: 8px;
+    font-size: clamp(14px, 3.8vw, 16px);
+    color: var(--ink);
+    font-weight: 600;
+    line-height: 1.3;
+    max-width: 340px;
+    text-align: center;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .tagline a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border);
+    font-weight: 700;
+    transition: text-decoration-color 0.15s;
+  }
+  .tagline a:hover { text-decoration-color: var(--ink); }
+
+  .words-note {
+    margin-top: 10px;
+    font-size: clamp(12px, 3vw, 13px);
+    color: var(--muted);
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .words-note a {
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 600;
+    transition: color 0.15s;
+  }
+  .words-note a:hover { color: var(--ink); }
+
+  /* ── MESSAGE ── */
+  #message-bar {
+    display: none;
+  }
+
+  #msg {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: var(--ink);
+    color: var(--bg);
+    padding: 6px 16px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #msg.visible { opacity: 1; }
+
+  /* ── BOARD ── */
+  #board-container { padding: 0 0 32px; }
+
+  #board {
+    display: grid;
+    grid-template-rows: repeat(6, 1fr);
+    gap: 8px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  .tile {
+    width: clamp(52px, 13vw, 62px);
+    height: clamp(52px, 13vw, 62px);
+    border: 2px solid var(--border);
+    background: var(--tile-bg);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(20px, 5.5vw, 26px);
+    font-weight: 800;
+    color: var(--ink);
+    user-select: none;
+    transition: border-color 0.1s;
+  }
+
+  .tile[data-filled="true"] { border-color: #9A9690; }
+
+  .tile.pop { animation: pop 0.09s ease; }
+  @keyframes pop {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.14); }
+    100% { transform: scale(1); }
+  }
+
+  .tile.shake { animation: shake 0.38s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-5px); }
+    40%     { transform: translateX(5px); }
+    60%     { transform: translateX(-5px); }
+    80%     { transform: translateX(5px); }
+  }
+
+  .tile.flip-reveal { animation: flipReveal 0.5s ease forwards; }
+  @keyframes flipReveal {
+    0%   { transform: rotateX(0deg); }
+    45%  { transform: rotateX(-90deg); }
+    55%  { transform: rotateX(-90deg); }
+    100% { transform: rotateX(0deg); }
+  }
+
+  .tile.correct { background: var(--correct); border-color: var(--correct); color: #fff; }
+  .tile.present { background: var(--present); border-color: var(--present); color: #fff; }
+  .tile.absent  { background: var(--absent);  border-color: var(--absent);  color: #fff; }
+
+  .tile.bounce { animation: bounce 0.42s ease forwards; }
+  @keyframes bounce {
+    0%   { transform: translateY(0); }
+    35%  { transform: translateY(-14px); }
+    55%  { transform: translateY(-6px); }
+    75%  { transform: translateY(-12px); }
+    100% { transform: translateY(0); }
+  }
+
+  /* ── HINT BAR ── */
+  #hint-bar {
+    width: 100%;
+    max-width: 500px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  #hint-bar #hint-label,
+  #hint-bar #hint-text {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  #hint-bar.visible #hint-label,
+  #hint-bar.visible #hint-text { opacity: 1; }
+
+  #hint-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    white-space: nowrap;
+    padding-top: 2px;
+  }
+
+  #hint-text {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ── KEYBOARD ── */
+  #keyboard {
+    width: 100%;
+    max-width: 500px;
+    padding: 0 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .key-row {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+  }
+
+  .key {
+    font-family: var(--font);
+    font-size: clamp(11px, 3vw, 14px);
+    font-weight: 700;
+    height: clamp(46px, 12vw, 56px);
+    min-width: 0;
+    border: none;
+    background: var(--key-bg);
+    color: var(--ink);
+    border-radius: var(--radius);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    transition: background 0.12s, transform 0.07s;
+    flex: 1;
+    max-width: 44px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .key.wide   { max-width: 66px; font-size: clamp(10px, 2.5vw, 12px); }
+  .key:active { transform: scale(0.93); }
+  .key.correct { background: var(--correct); color: #fff; }
+  .key.present { background: var(--present); color: #fff; }
+  .key.absent  { background: var(--absent);  color: #888; }
+
+  /* ── REVEAL PANEL ── */
+  #reveal-panel {
+    display: none;
+    width: 100%;
+    max-width: 500px;
+    padding: 8px 20px 0;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    animation: fadeUp 0.35s ease forwards;
+  }
+  #reveal-panel.visible { display: flex; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal-status {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .reveal-word {
+    font-size: clamp(36px, 10vw, 50px);
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    margin-bottom: 20px;
+  }
+  .reveal-word.won  { color: var(--correct); }
+  .reveal-word.lost { color: var(--absent); }
+
+  /* the quote card */
+  .reveal-card {
+    width: 100%;
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px 16px;
+    text-align: left;
+    margin-bottom: 20px;
+  }
+
+  .reveal-quote {
+    font-size: clamp(16px, 4vw, 18px);
+    font-weight: 500;
+    line-height: 1.65;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+
+  .reveal-quote mark {
+    background: none;
+    color: var(--accent);
+    font-weight: 800;
+  }
+
+  /* tag pill */
+  .reveal-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px 5px 10px;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .reveal-tag:hover {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  .reveal-tag svg {
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+  .reveal-tag:hover svg { opacity: 1; }
+
+  #play-again {
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 13px 32px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    cursor: pointer;
+    border-radius: 28px;
+    transition: opacity 0.15s, transform 0.1s;
+    margin-top: 4px;
+  }
+  #play-again:hover { opacity: 0.8; transform: scale(1.02); }
+
+  /* ── COMPACT: fit everything in ~700px viewport ── */
+  @media (max-height: 750px) {
+    header {
+      padding: 14px 0 12px;
+    }
+    h1 {
+      font-size: clamp(28px, 7vw, 38px);
+    }
+    .tagline {
+      font-size: 13px;
+      margin-top: 5px;
+    }
+    .words-note {
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    .tile {
+      width: clamp(44px, 10vw, 52px);
+      height: clamp(44px, 10vw, 52px);
+      font-size: clamp(17px, 4.5vw, 21px);
+    }
+    #board-container {
+      padding: 20px 0 20px;
+    }
+    #board { gap: 5px; }
+    .row  { gap: 5px; }
+    .key {
+      height: 40px;
+      font-size: 11px;
+    }
+    .key.wide { font-size: 10px; }
+    #keyboard { gap: 5px; }
+    #hint-bar {
+      padding: 8px 16px 0;
+      min-height: 36px;
+    }
+    #hint-text { font-size: 13px; }
+    footer { margin-top: 16px; font-size: 12px; }
+  }
+
+  @media (max-height: 620px) {
+    header { padding: 10px 0 10px; }
+    h1 { font-size: clamp(24px, 6vw, 32px); }
+    .tagline { font-size: 12px; margin-top: 4px; }
+    .words-note { font-size: 11px; margin-top: 4px; }
+    .tile {
+      width: clamp(38px, 9vw, 46px);
+      height: clamp(38px, 9vw, 46px);
+      font-size: clamp(15px, 4vw, 18px);
+    }
+    #board-container { padding: 14px 0 14px; }
+    #board { gap: 4px; }
+    .row  { gap: 4px; }
+    .key  { height: 34px; font-size: 10px; }
+    .key.wide { font-size: 9px; }
+    #keyboard { gap: 4px; }
+    #hint-bar { padding: 6px 16px 0; min-height: 28px; }
+    #hint-text { font-size: 12px; }
+    footer { margin-top: 10px; font-size: 11px; }
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">a recruiter tool</div>
+  <h1>EFRDLE</h1>
+  <p class="tagline">
+    I'm <a href="https://www.efrain.design" target="_blank">Efrain</a> — a senior product designer<br>with 8 years at health tech startups.
+  </p>
+  <p class="words-note">All words from my <a href="https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing" target="_blank">resume</a> or <a href="https://www.efrain.design" target="_blank">portfolio</a></p>
+</header>
+
+<div id="message-bar"><span id="msg"></span></div>
+
+<div id="hint-bar">
+  <span id="hint-label">Hint</span>
+  <span id="hint-text"></span>
+</div>
+
+<div id="board-container">
+  <div id="board"></div>
+</div>
+
+<div id="keyboard"></div>
+
+<div id="reveal-panel">
+  <div class="reveal-status" id="reveal-status"></div>
+  <div class="reveal-word" id="reveal-word"></div>
+  <div class="reveal-card">
+    <p class="reveal-quote" id="reveal-quote"></p>
+    <a id="reveal-tag" class="reveal-tag" href="#" target="_blank">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 7H12M8 3L12 7L8 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span id="reveal-tag-text"></span>
+    </a>
+  </div>
+  <button id="play-again">Play again →</button>
+</div>
+
+
+
+<script>
+const WORDS = [
+  {
+    word: "AGILE",
+    sentence: "My skills include Agile, content design, design systems, and interaction design.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "A way of working, not just a buzzword.",
+      "Think: sprints, standups, iterating fast.",
+      "It's on every job description. It's on my resume too.",
+      "Opposite of waterfall.",
+      "Scrum is a flavor of this.",
+    ]
+  },
+  {
+    word: "STAFF",
+    sentence: "Safety risks were scattered across free-text fields without a way to consistently bring them to staff's attention.",
+    source: "Case study: Home visits",
+    url: "https://www.efrain.design/work/ca-making-home-visits-safer-for-frontline-staff",
+    hints: [
+      "The people my software had to actually work for.",
+      "EMTs, nurses, care managers — they're all this.",
+      "200+ of them adopted the tool I built.",
+      "Frontline. Field-based. The real users.",
+      "Not patients. The people visiting them.",
+    ]
+  },
+  {
+    word: "FLOWS",
+    sentence: "Redesigned appointment scheduling flows — earlier provider surfacing and a guided mode let lower-cost staff handle complex scheduling tasks.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "What a designer maps before writing a single spec.",
+      "Screen A → Screen B → Screen C.",
+      "Scheduling, consent, onboarding — all of these.",
+      "The path a user takes through a product.",
+      "Figma has a whole mode for these.",
+    ]
+  },
+  {
+    word: "GUIDE",
+    sentence: "I worked with care managers to define appropriate guidance for each risk and added it to the design.",
+    source: "Case study: Home visits",
+    url: "https://www.efrain.design/work/ca-making-home-visits-safer-for-frontline-staff",
+    hints: [
+      "Knowing a risk existed wasn't enough — staff needed this.",
+      "What good UX gives you when you don't know what to do next.",
+      "Part of making the safety tool actually useful, not just informative.",
+      "Direction. Instruction. Not a tooltip — something more considered.",
+      "The 'what now?' after the warning.",
+    ]
+  },
+  {
+    word: "MODAL",
+    sentence: "A modal that revealed information progressively felt faster and less demanding.",
+    source: "Case study: Digital consent",
+    url: "https://www.efrain.design/work/cc-digital-consent-at-cityblock",
+    hints: [
+      "A UI pattern. Designers have strong opinions about it.",
+      "It appears on top of the page without navigating away.",
+      "Used it in the consent flow to reduce cognitive load.",
+      "Sometimes called a dialog. Sometimes called annoying.",
+      "Pop-up's more respectable cousin.",
+    ]
+  },
+  {
+    word: "ROLES",
+    sentence: "Smart role-based defaults kept flexibility without adding friction.",
+    source: "Case study: Digital consent",
+    url: "https://www.efrain.design/work/cc-digital-consent-at-cityblock",
+    hints: [
+      "A care manager and a nurse shouldn't see the same defaults.",
+      "Permissions, defaults, and views all depend on this.",
+      "Part of how I reduced friction in the consent flow.",
+      "Who you are in the system shapes what you see.",
+      "Access control's friendlier cousin.",
+    ]
+  },
+  {
+    word: "NOTES",
+    sentence: "Safety-relevant information existed, but it lived in personal notes, informal free-text fields, or nowhere at all.",
+    source: "Case study: Home visits",
+    url: "https://www.efrain.design/work/ca-making-home-visits-safer-for-frontline-staff",
+    hints: [
+      "Where important information went to hide before I fixed it.",
+      "Informal. Unstructured. Invisible to the next person.",
+      "The problem wasn't missing data — it was data stuck here.",
+      "Staff were writing things down. Just not where the system could see.",
+      "Free-text fields and these. The graveyard of critical context.",
+    ]
+  },
+  {
+    word: "USERS",
+    sentence: "I've designed for clinicians, care teams, and patients.",
+    source: "About",
+    url: "https://www.efrain.design/#about",
+    hints: [
+      "Not a generic term here — real people with high-stakes jobs.",
+      "Clinicians, care managers, EMTs, patients.",
+      "The reason the design exists.",
+      "Always plural. Always specific in my work.",
+      "Who you're designing for. Everything else is secondary.",
+    ]
+  },
+  {
+    word: "PAYER",
+    sentence: "Designed a patient data ingestion tool that kept the outreach pipeline full and payer contract SLAs on track.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "In health tech, this isn't the patient.",
+      "Medicaid and Medicare are examples.",
+      "They set the SLAs Cityblock had to meet.",
+      "The entity that reimburses the care.",
+      "Miss their deadlines and the whole business model breaks.",
+    ]
+  },
+  {
+    word: "TRACK",
+    sentence: "Docusign's API threw a harder constraint — 20+ second delays made real-time status tracking a non-starter.",
+    source: "Case study: Digital consent",
+    url: "https://www.efrain.design/work/cc-digital-consent-at-cityblock",
+    hints: [
+      "What you'd want to do with a document after it's sent.",
+      "The API latency made doing this in real-time impossible.",
+      "Monitor, follow, stay updated on.",
+      "I had to design around not being able to do this live.",
+      "Status updates — where are we, what happened.",
+    ]
+  },
+  {
+    word: "FIELD",
+    sentence: "Frontline staff walk into patients' homes every day — sometimes dangerous ones.",
+    source: "Case study: Home visits",
+    url: "https://www.efrain.design/work/ca-making-home-visits-safer-for-frontline-staff",
+    hints: [
+      "Not the office. Not the clinic. The home.",
+      "Where EMTs and care managers actually do their work.",
+      "Research done here is ethnographic, not in a lab.",
+      "I shadowed a Cityblock EMT in the Bronx here.",
+      "Out in the ___. The real world.",
+    ]
+  },
+  {
+    word: "TASKS",
+    sentence: "Earlier provider surfacing and a guided mode let lower-cost staff handle complex scheduling tasks.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "What a user is trying to accomplish.",
+      "Jira is full of them. So is a nurse's shift.",
+      "The scheduling redesign made complex ones doable by less senior staff.",
+      "Jobs to be done, in the less trendy sense.",
+      "To-do items at the product level.",
+    ]
+  },
+  {
+    word: "BUILD",
+    sentence: "efrain.fm is a personal music discovery interface I designed and built with Claude.",
+    source: "Case study: efrain.fm",
+    url: "https://www.efrain.design/work/cb-efrainfm",
+    hints: [
+      "What I did beyond just designing efrain.fm.",
+      "Designers who can do this are rare.",
+      "Not just spec it — actually make it.",
+      "Code, ship, deploy.",
+      "I used Claude to help me do this.",
+    ]
+  },
+  {
+    word: "LEARN",
+    sentence: "Comfortable in teams that move fast, treat ambiguity as normal, and value learning from shipped work over waiting for certainty.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "What shipping is for, in my philosophy.",
+      "Iterate, ship, do this. Repeat.",
+      "I'd rather do this from a live product than wait for a perfect one.",
+      "The reason I don't wait for certainty.",
+      "Knowledge gained from doing, not planning.",
+    ]
+  },
+  {
+    word: "NURSE",
+    sentence: "Built safety risk reporting adopted by 200+ field staff — EMTs, nurses, and care teams — across all markets.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "One of the key user groups for the safety tool.",
+      "Clinical staff. Not admin.",
+      "They were in the field too — not just behind a desk.",
+      "Part of the care team trio: EMTs, care managers, and these.",
+      "Healthcare's most essential worker.",
+    ]
+  },
+  {
+    word: "CYCLE",
+    sentence: "Reduced physician outreach cycle time by 50% through workflow redesign and process standardisation.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "I cut this in half at Oscar Health.",
+      "The time it takes to complete a repeating process.",
+      "Outreach had one. It was too long. I fixed it.",
+      "Think: sprint ___, feedback ___, release ___.",
+      "Loop. Iteration. The time from start to done.",
+    ]
+  },
+  {
+    word: "TEAMS",
+    sentence: "I collaborate closely with product and engineering because the best solution rarely comes from one person working alone.",
+    source: "About",
+    url: "https://www.efrain.design/#about",
+    hints: [
+      "Design doesn't happen in a vacuum.",
+      "Product, engineering, clinical — I work with all of them.",
+      "Cross-functional is my default mode.",
+      "The best solutions come from these, not individuals.",
+      "What you build when you hire more than one person.",
+    ]
+  },
+  {
+    word: "ERROR",
+    sentence: "Resolved 63% of product bug tickets without escalation — developed deep product knowledge and member empathy that directly informed later design work.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "What I spent a lot of time resolving at Oscar Health.",
+      "63% of these were handled without escalation.",
+      "Bug reports, edge cases, things going wrong.",
+      "The console is full of these. So was my inbox.",
+      "A useful teacher, if you pay attention.",
+    ]
+  },
+  {
+    word: "INPUT",
+    sentence: "Structured inputs and proactive risk alerts made risks visible before they became incidents.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "Free-text fields were the problem. These were the solution.",
+      "Structured, not freeform.",
+      "What I designed to replace informal note-taking.",
+      "A form field, but intentional.",
+      "Controlled entry points for data.",
+    ]
+  },
+  {
+    word: "ALERT",
+    sentence: "Structured inputs and proactive risk alerts made risks visible before they became incidents.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "What fires when a two-person visit is required.",
+      "Proactive, not reactive.",
+      "The design equivalent of a tap on the shoulder.",
+      "It surfaced before the visit, not after the incident.",
+      "A warning with enough context to act on.",
+    ]
+  },
+  {
+    word: "FOCUS",
+    sentence: "I'm drawn to products and services that improve people's health, wellbeing, or access to care.",
+    source: "About",
+    url: "https://www.efrain.design/#about",
+    hints: [
+      "Health, wellbeing, access to care — this is mine.",
+      "The domain I keep returning to.",
+      "Eight years in health tech wasn't an accident.",
+      "What you don't lose when the work gets hard.",
+      "My north star, professionally.",
+    ]
+  },
+  {
+    word: "NEEDS",
+    sentence: "Conducted user interviews and ethnographic research to surface member and provider needs, directly shaping product requirements.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "What research is for.",
+      "Members had them. Providers had them. They were different.",
+      "I surfaced these before writing a single requirement.",
+      "Jobs to be done. Pain points. What people actually want.",
+      "The thing a good designer finds before the PM asks.",
+    ]
+  },
+  {
+    word: "ALIGN",
+    sentence: "I treat getting stakeholders aligned on the right success metrics as a design problem to solve before launch, not after.",
+    source: "Case study: Digital consent",
+    url: "https://www.efrain.design/work/cc-digital-consent-at-cityblock",
+    hints: [
+      "What stakeholders need to be before launch.",
+      "I learned the hard way this is a design problem, not a meeting problem.",
+      "Get everyone pointing the same direction.",
+      "Consent rates dropped post-launch because we weren't this on metrics.",
+      "Agreement before action.",
+    ]
+  },
+  {
+    word: "TESTS",
+    sentence: "Usability testing with four staff members confirmed the flow — they found risks, understood next steps, and logged new ones without prompting.",
+    source: "Case study: Home visits",
+    url: "https://www.efrain.design/work/ca-making-home-visits-safer-for-frontline-staff",
+    hints: [
+      "How I confirmed the safety tool actually worked.",
+      "Four staff members. Real tasks. No hand-holding.",
+      "Usability ___. The designer's proof of concept.",
+      "They completed the flow without prompting. That's how you know.",
+      "What you do before shipping, if you're doing it right.",
+    ]
+  },
+  {
+    word: "PLANS",
+    sentence: "I designed and validated a bulk-send flow in parallel, sequenced so we hit the deadline without sacrificing what came next.",
+    source: "Case study: Digital consent",
+    url: "https://www.efrain.design/work/cc-digital-consent-at-cityblock",
+    hints: [
+      "I ran two workstreams in parallel to protect future ones.",
+      "Hit the deadline without sacrificing what came next — that takes these.",
+      "Sequencing, prioritisation, not dropping the ball.",
+      "Roadmap items. Sprint goals. What comes after the MVP.",
+      "The thing between 'idea' and 'shipped'.",
+    ]
+  },
+  {
+    word: "PIVOT",
+    sentence: "My path to product design led me through customer support and insurance operations.",
+    source: "About",
+    url: "https://www.efrain.design/#about",
+    hints: [
+      "What my career technically was before design.",
+      "Support → operations → designer. Not a straight line.",
+      "A career move, not a business strategy.",
+      "I was already doing the design work before I had the title.",
+      "Change direction. Start over. Arrive somewhere better.",
+    ]
+  },
+  {
+    word: "CROSS",
+    sentence: "I partnered with the designer working on accessibility to unify our patterns so both appeared consistently in one place.",
+    source: "Case study: Home visits",
+    url: "https://www.efrain.design/work/ca-making-home-visits-safer-for-frontline-staff",
+    hints: [
+      "___ -functional. My default way of working.",
+      "Safety and accessibility — two workstreams that needed to meet.",
+      "I partnered across teams to unify the pattern.",
+      "The opposite of working in a silo.",
+      "Collaboration beyond your immediate squad.",
+    ]
+  },
+  {
+    word: "LOGIC",
+    sentence: "My first consent flow prototype asked staff to choose a delivery method upfront, before they had enough context to decide.",
+    source: "Case study: Digital consent",
+    url: "https://www.efrain.design/work/cc-digital-consent-at-cityblock",
+    hints: [
+      "The first prototype was missing this — it asked too much too soon.",
+      "Sequencing information so decisions come at the right moment.",
+      "Conditional. If-then. The skeleton of a good flow.",
+      "What you apply when deciding what the user sees and when.",
+      "Good UX has this. Bad UX ignores it.",
+    ]
+  },
+  {
+    word: "SCOPE",
+    sentence: "A one-document-at-a-time signing flow would've met the compliance requirement, but sending members multiple texts with long URLs would hurt conversion.",
+    source: "Case study: Digital consent",
+    url: "https://www.efrain.design/work/cc-digital-consent-at-cityblock",
+    hints: [
+      "The MVP would've been too narrow. I pushed it wider.",
+      "Defining what's in and what's out.",
+      "I designed beyond the minimum to protect conversion.",
+      "The boundary of what a project covers.",
+      "Creep happens when nobody defines this clearly.",
+    ]
+  },
+  {
+    word: "HIPAA",
+    sentence: "Eight years designing complex workflow-driven products in high-growth regulated environments.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "The law that shapes every design decision in health tech.",
+      "Patient data doesn't move without this in mind.",
+      "Compliance isn't optional when you work in healthcare.",
+      "Five letters. Every health tech designer knows them.",
+      "The regulatory ceiling you design under.",
+    ]
+  },
+  {
+    word: "ASYNC",
+    sentence: "The async status framework shaped how self-service features were built.",
+    source: "Case study: Digital consent",
+    url: "https://www.efrain.design/work/cc-digital-consent-at-cityblock",
+    hints: [
+      "Not waiting for a response before moving on.",
+      "The pattern I used when Docusign's API was too slow.",
+      "Show 'sent' immediately. Surface errors only if they occur.",
+      "Slack is this. Email is this. Real-time is the opposite.",
+      "The design pattern that keeps things feeling fast.",
+    ]
+  },
+  {
+    word: "SHAPE",
+    sentence: "Conducted user interviews and ethnographic research to surface member and provider needs, directly shaping product requirements.",
+    source: "Resume",
+    url: "https://drive.google.com/file/d/1TLg490ng5925QgxwtgOPmM-LKd73YSjb/view?usp=sharing",
+    hints: [
+      "What good research does to product requirements.",
+      "I didn't just hand off findings — I used them to do this.",
+      "Form, influence, mold.",
+      "Research that actually changes what gets built.",
+      "The designer's job before the designer's job.",
+    ]
+  },
+  {
+    word: "EMBED",
+    sentence: "Ask for a song any way you'd ask a friend and get a recommendation, a Spotify embed, and the story behind it.",
+    source: "Case study: efrain.fm",
+    url: "https://www.efrain.design/work/cb-efrainfm",
+    hints: [
+      "How efrain.fm surfaces a Spotify player inline.",
+      "A piece of one product living inside another.",
+      "You see it on news sites, portfolios, social posts.",
+      "No redirect. The content just appears, right there.",
+      "iframes are the classic way to do this.",
+    ]
+  },
+  {
+    word: "STORY",
+    sentence: "I was already doing the work — finding bugs on support calls, writing user stories with PMs, and doing field research in doctors' offices.",
+    source: "About",
+    url: "https://www.efrain.design/#about",
+    hints: [
+      "I was writing these with PMs before I had a design title.",
+      "As a ___, I want to ___, so that ___.",
+      "The unit of work in agile product development.",
+      "How you describe what a user needs in plain language.",
+      "User ___. The PM's favourite artefact.",
+    ]
+  },
+  {
+    word: "COACH",
+    sentence: "Outside of work I mentor design students and get way too invested in niche board games.",
+    source: "About",
+    url: "https://www.efrain.design/#about",
+    hints: [
+      "What I do for design students at Designlab.",
+      "Not teaching exactly — more like guiding.",
+      "One-on-one. Career advice. Portfolio feedback.",
+      "I do this outside of my day job.",
+      "Mentor is the word I use. This is the spirit of it.",
+    ]
+  },
+];
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+function highlightWord(sentence, word) {
+  const re = new RegExp(`\\b(${word}|${word.toLowerCase()}|${word[0]+word.slice(1).toLowerCase()}(?:s|ed|ing|er|ly)?)\\b`, 'gi');
+  return sentence.replace(re, '<mark>$1</mark>');
+}
+
+// ── state ────────────────────────────────────────────────────────────────────
+let entry, targetWord, currentRow, currentCol, currentGuess, boardData, keyStates, gameOver;
+
+function pickEntry() { return WORDS[Math.floor(Math.random() * WORDS.length)]; }
+
+function initGame() {
+  entry = pickEntry();
+  targetWord = entry.word;
+  currentRow = 0; currentCol = 0; currentGuess = [];
+  boardData = Array.from({length:6}, () => Array.from({length:5}, () => ({letter:"", state:""})));
+  keyStates = {}; gameOver = false;
+  renderBoard(); renderKeyboard(); hideReveal(); clearMessage(); clearHint();
+}
+
+// ── render ───────────────────────────────────────────────────────────────────
+function renderBoard() {
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+  for (let r = 0; r < 6; r++) {
+    const row = document.createElement("div");
+    row.className = "row"; row.id = `row-${r}`;
+    for (let c = 0; c < 5; c++) {
+      const tile = document.createElement("div");
+      tile.className = "tile"; tile.id = `tile-${r}-${c}`;
+      const {letter, state} = boardData[r][c];
+      tile.textContent = letter;
+      if (letter) tile.dataset.filled = "true";
+      if (state) tile.classList.add(state);
+      row.appendChild(tile);
+    }
+    board.appendChild(row);
+  }
+}
+
+function renderKeyboard() {
+  const kb = document.getElementById("keyboard");
+  kb.innerHTML = "";
+  [
+    ["Q","W","E","R","T","Y","U","I","O","P"],
+    ["A","S","D","F","G","H","J","K","L"],
+    ["Enter","Z","X","C","V","B","N","M","⌫"]
+  ].forEach(row => {
+    const div = document.createElement("div");
+    div.className = "key-row";
+    row.forEach(k => {
+      const btn = document.createElement("button");
+      btn.className = "key" + (k==="Enter"||k==="⌫"?" wide":"");
+      btn.textContent = k; btn.dataset.key = k;
+      if (keyStates[k]) btn.classList.add(keyStates[k]);
+      btn.addEventListener("pointerdown", e => { e.preventDefault(); handleKey(k); });
+      div.appendChild(btn);
+    });
+    kb.appendChild(div);
+  });
+}
+
+// ── input ────────────────────────────────────────────────────────────────────
+document.addEventListener("keydown", e => {
+  if (gameOver || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Enter") handleKey("Enter");
+  else if (e.key === "Backspace") handleKey("⌫");
+  else if (/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
+});
+
+function handleKey(k) {
+  if (gameOver) return;
+  if (k === "⌫") {
+    if (currentCol > 0) {
+      currentCol--; currentGuess.pop();
+      boardData[currentRow][currentCol] = {letter:"", state:""};
+      const t = document.getElementById(`tile-${currentRow}-${currentCol}`);
+      t.textContent = ""; delete t.dataset.filled;
+    }
+  } else if (k === "Enter") {
+    submitGuess();
+  } else if (/^[A-Z]$/.test(k) && currentCol < 5) {
+    boardData[currentRow][currentCol] = {letter:k, state:""};
+    const t = document.getElementById(`tile-${currentRow}-${currentCol}`);
+    t.textContent = k; t.dataset.filled = "true";
+    t.classList.add("pop"); setTimeout(() => t.classList.remove("pop"), 100);
+    currentGuess.push(k); currentCol++;
+  }
+}
+
+// ── submit ───────────────────────────────────────────────────────────────────
+function submitGuess() {
+  if (currentCol < 5) { shakeRow(currentRow); showMessage("not enough letters"); return; }
+  const guess = currentGuess.join("");
+  const result = evaluateGuess(guess, targetWord);
+
+  for (let c = 0; c < 5; c++) {
+    const tile = document.getElementById(`tile-${currentRow}-${c}`);
+    boardData[currentRow][c] = {letter: guess[c], state: result[c]};
+    const delay = c * 90;
+    setTimeout(() => {
+      tile.classList.add("flip-reveal");
+      setTimeout(() => { tile.classList.remove("flip-reveal"); tile.classList.add(result[c]); }, 250);
+    }, delay);
+  }
+
+  result.forEach((state, i) => {
+    const l = guess[i];
+    if (keyStates[l] === "correct") return;
+    if (keyStates[l] === "present" && state !== "correct") return;
+    keyStates[l] = state;
+  });
+  setTimeout(() => renderKeyboard(), 570);
+
+  const won = guess === targetWord;
+  currentRow++; currentCol = 0; currentGuess = [];
+
+  if (won) {
+    gameOver = true;
+    setTimeout(() => bounceRow(currentRow - 1), 570);
+    setTimeout(() => showReveal(true), 1900);
+    return;
+  }
+  if (currentRow === 6) {
+    gameOver = true;
+    setTimeout(() => showReveal(false), 900);
+    return;
+  }
+  // Wrong guess — show next hint (0-indexed by wrong guess count)
+  showHint(currentRow - 1);
+}
+
+function evaluateGuess(guess, target) {
+  const result = Array(5).fill("absent");
+  const tArr = target.split(""), gArr = guess.split(""), used = Array(5).fill(false);
+  for (let i = 0; i < 5; i++) {
+    if (gArr[i] === tArr[i]) { result[i] = "correct"; used[i] = true; }
+  }
+  for (let i = 0; i < 5; i++) {
+    if (result[i] === "correct") continue;
+    for (let j = 0; j < 5; j++) {
+      if (!used[j] && gArr[i] === tArr[j]) { result[i] = "present"; used[j] = true; break; }
+    }
+  }
+  return result;
+}
+
+// ── animations ───────────────────────────────────────────────────────────────
+function shakeRow(r) {
+  document.getElementById(`row-${r}`)?.querySelectorAll(".tile").forEach(t => {
+    t.classList.add("shake"); setTimeout(() => t.classList.remove("shake"), 400);
+  });
+}
+function bounceRow(r) {
+  document.getElementById(`row-${r}`)?.querySelectorAll(".tile").forEach((t, i) => {
+    setTimeout(() => { t.classList.add("bounce"); setTimeout(() => t.classList.remove("bounce"), 440); }, i * 75);
+  });
+}
+
+// ── messages ─────────────────────────────────────────────────────────────────
+let msgTimeout;
+function showMessage(text, dur = 1600) {
+  const el = document.getElementById("msg");
+  el.textContent = text; el.classList.add("visible");
+  clearTimeout(msgTimeout);
+  msgTimeout = setTimeout(() => el.classList.remove("visible"), dur);
+}
+function clearMessage() { document.getElementById("msg").classList.remove("visible"); }
+
+// ── hints ─────────────────────────────────────────────────────────────────
+function showHint(index) {
+  const hints = entry.hints;
+  if (!hints || index >= hints.length) return;
+  const bar = document.getElementById("hint-bar");
+  document.getElementById("hint-text").textContent = hints[index];
+  bar.classList.add("visible");
+}
+
+function clearHint() {
+  const bar = document.getElementById("hint-bar");
+  bar.classList.remove("visible");
+  document.getElementById("hint-text").textContent = "";
+}
+
+// ── reveal ───────────────────────────────────────────────────────────────────
+function showReveal(won) {
+  document.getElementById("reveal-status").textContent  = won ? "you got it" : "the word was";
+  const wordEl = document.getElementById("reveal-word");
+  wordEl.textContent = entry.word;
+  wordEl.className   = "reveal-word " + (won ? "won" : "lost");
+
+  document.getElementById("reveal-quote").innerHTML = "\u201C" + highlightWord(entry.sentence, entry.word) + "\u201D";
+
+  const tag = document.getElementById("reveal-tag");
+  tag.href = entry.url;
+  document.getElementById("reveal-tag-text").textContent = entry.source;
+
+  document.getElementById("board-container").style.display = "none";
+  document.getElementById("keyboard").style.display = "none";
+  document.getElementById("hint-bar").style.display = "none";
+  document.getElementById("reveal-panel").classList.add("visible");
+}
+
+function hideReveal() {
+  document.getElementById("reveal-panel").classList.remove("visible");
+  document.getElementById("board-container").style.display = "";
+  document.getElementById("keyboard").style.display = "";
+  document.getElementById("hint-bar").style.display = "";
+}
+
+document.getElementById("play-again").addEventListener("click", initGame);
+initGame();
+</script>
+</body>
+</html>
